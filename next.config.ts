@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
     "postgres",
     "sharp",
   ],
+  outputFileTracingIncludes: {
+    "/api/projects/[id]/export/pdf": [
+      "./node_modules/playwright-core/browsers.json",
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {
