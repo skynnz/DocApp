@@ -10,11 +10,9 @@ const nextConfig: NextConfig = {
     "postgres",
     "sharp",
   ],
-  outputFileTracingIncludes: {
-    "/api/projects/[id]/export/pdf": [
-      "./node_modules/playwright-core/browsers.json",
-    ],
-  },
+  // Playwright y sus archivos de runtime se copian completos al standalone
+  // en scripts/prepare-standalone.mjs. Next no incluye browsers.json ni
+  // todos los assets de Playwright con el tracing normal de pnpm.
   turbopack: {
     rules: {
       "*.css": {

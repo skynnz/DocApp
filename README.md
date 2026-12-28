@@ -204,13 +204,33 @@ Opciones disponibles:
 
 - A4 o Carta.
 - Vertical u horizontal.
-- Portada con subtítulo.
-- Índice generado desde H1/H2, con números de página.
-- Encabezado con el título.
-- Pie con nombre de la app y fecha opcional.
-- Numeración “Página X de Y”.
+- Portada activable, con checkboxes independientes para la etiqueta “Documentación”, título, subtítulo, autor y fecha.
+- Índice activable, generado desde H1/H2, con profundidad configurable.
+- Encabezado activable, con checkbox para mostrar u ocultar el título del documento.
+- Pie de página activable, con checkboxes independientes para numeración, fecha y nombre de la app.
+
+Por defecto, la portada muestra título y subtítulo pero no el autor ni la fecha; el pie muestra la numeración pero no la fecha ni el nombre de la app. Todo se puede activar o desactivar sin perder la sección correspondiente.
 
 El PDF no se guarda en la base de datos: se genera bajo demanda y se descarga. El PDF siempre se genera en claro, independientemente del tema de la interfaz.
+
+### Empaquetado y verificación del runtime PDF
+
+Next.js standalone no copia automáticamente todos los archivos de datos de Playwright con pnpm. En particular, puede omitir `playwright-core/browsers.json`, que es justo lo que necesita Chromium para arrancar. Para evitarlo:
+
+- `playwright` y `playwright-core` están declarados como dependencias de producción.
+- `scripts/prepare-standalone.mjs` se ejecuta en `postbuild` y copia los paquetes completos de Playwright dentro de `.next/standalone`, además de `drizzle-orm`, `postgres`, los scripts de arranque y las migraciones.
+- El `Dockerfile` ejecuta `node scripts/check-pdf-runtime.mjs` durante el build. Ese chequeo verifica `browsers.json`, lanza Chromium y genera un PDF real.
+- El entrypoint vuelve a ejecutar el chequeo al arrancar el contenedor. Si el runtime de PDF está incompleto, el contenedor no arranca y deja un error explícito.
+- El workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) repite lint, tipos, tests, build y el chequeo del contenedor en cada push o pull request.
+
+Para comprobarlo en desarrollo:
+
+```bash
+pnpm build
+PLAYWRIGHT_CHANNEL=msedge pnpm pdf:check
+```
+
+Si se actualiza Playwright, hay que actualizar a la vez las versiones de `playwright`/`playwright-core` en `package.json` y la imagen base `mcr.microsoft.com/playwright:vX.Y.Z-noble` del `Dockerfile`; los navegadores incluidos deben coincidir con la versión del paquete.
 
 ## Tema
 
@@ -221,6 +241,12 @@ DocApp arranca en modo oscuro. La preferencia se guarda en el navegador y se pue
 - La pantalla de login y la de cambio de contraseña.
 
 El cambio es inmediato y no afecta el contenido ni la exportación PDF.
+
+## Fuentes
+
+La interfaz usa **Inter Variable** y **JetBrains Mono Variable** empaquetadas localmente mediante `@fontsource-variable`. El build no descarga fuentes desde Google Fonts.
+
+Los archivos Latin se copian a `public/fonts` durante `predev`/`prebuild` y también se incrustan en el HTML que usa Playwright para generar el PDF. Así, tanto la interfaz como el PDF usan las mismas fuentes y el proceso no depende de una conexión externa.
 
 ## Estructura
 

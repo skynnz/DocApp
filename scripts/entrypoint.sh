@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+echo "Verificando runtime de exportación PDF..."
+node scripts/check-pdf-runtime.mjs
+
 echo "Aplicando migraciones..."
 node scripts/migrate.mjs
 

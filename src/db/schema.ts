@@ -31,12 +31,21 @@ export type ProjectSettings = {
   pageSize?: "A4" | "Letter";
   orientation?: "portrait" | "landscape";
   includeCover?: boolean;
+  includeCoverKicker?: boolean;
+  includeCoverTitle?: boolean;
+  includeCoverSubtitle?: boolean;
   coverSubtitle?: string;
+  includeCoverAuthor?: boolean;
+  includeCoverDate?: boolean;
   includeToc?: boolean;
   tocDepth?: "h1" | "h1-h2";
   includeHeader?: boolean;
+  includeHeaderTitle?: boolean;
   includeFooter?: boolean;
+  includeFooterAppName?: boolean;
   includePageNumbers?: boolean;
+  includeFooterDate?: boolean;
+  /** Campo anterior; se conserva para leer proyectos guardados con versiones previas. */
   includeDate?: boolean;
 };
 
