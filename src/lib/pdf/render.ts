@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { generateHTML } from "@tiptap/html";
@@ -35,6 +36,58 @@ const pagedPolyfillPath = path.join(
   "vendor",
   "paged.polyfill.js",
 );
+
+const pdfFontCssPath = path.join(
+  process.cwd(),
+  "public",
+  "fonts",
+);
+let pdfFontCssPromise: Promise<string> | null = null;
+
+async function getPdfFontCss(): Promise<string> {
+  if (!pdfFontCssPromise) {
+    pdfFontCssPromise = (async () => {
+      try {
+        const [inter, mono] = await Promise.all([
+          readFile(
+            path.join(pdfFontCssPath, "inter-latin-wght-normal.woff2"),
+          ),
+          readFile(
+            path.join(
+              pdfFontCssPath,
+              "jetbrains-mono-latin-wght-normal.woff2",
+            ),
+          ),
+        ]);
+
+        return `
+          @font-face {
+            font-family: "DocApp Inter";
+            src: url(data:font/woff2;base64,${inter.toString("base64")}) format("woff2");
+            font-style: normal;
+            font-weight: 100 900;
+            font-display: swap;
+          }
+          @font-face {
+            font-family: "DocApp Mono";
+            src: url(data:font/woff2;base64,${mono.toString("base64")}) format("woff2");
+            font-style: normal;
+            font-weight: 100 800;
+            font-display: swap;
+          }
+        `;
+      } catch (error) {
+        console.warn(
+          "No se pudieron cargar las fuentes locales del PDF; se usarán las del sistema.",
+          error,
+        );
+        return "";
+      }
+    })();
+  }
+
+  return pdfFontCssPromise;
+}
 
 let browserPromise: Promise<Browser> | null = null;
 
@@ -177,20 +230,40 @@ function buildToc(headings: Heading[], depth: PdfExportOptions["tocDepth"]) {
 
 function buildCover(project: PdfProject, options: PdfExportOptions) {
   const date = formatDate();
+  const metaParts: string[] = [];
+
+  if (options.includeCoverAuthor) {
+    metaParts.push(project.authorName);
+  }
+
+  if (options.includeCoverDate) {
+    metaParts.push(date);
+  }
 
   return `
     <section class="pdf-cover">
-      <p class="pdf-cover-kicker">Documentación</p>
-      <h1>${escapeHtml(project.title)}</h1>
       ${
-        options.coverSubtitle.trim()
+        options.includeCoverKicker
+          ? '<p class="pdf-cover-kicker">Documentación</p>'
+          : ""
+      }
+      ${
+        options.includeCoverTitle
+          ? `<h1>${escapeHtml(project.title)}</h1>`
+          : ""
+      }
+      ${
+        options.includeCoverSubtitle && options.coverSubtitle.trim()
           ? `<p class="pdf-cover-subtitle">${escapeHtml(options.coverSubtitle.trim())}</p>`
           : ""
       }
-      <div class="pdf-cover-meta">
-        <p>${escapeHtml(project.authorName)}</p>
-        ${options.includeDate ? `<p>${escapeHtml(date)}</p>` : ""}
-      </div>
+      ${
+        metaParts.length > 0
+          ? `<div class="pdf-cover-meta">${metaParts
+              .map((part) => `<p>${escapeHtml(part)}</p>`)
+              .join("")}</div>`
+          : ""
+      }
     </section>
   `;
 }
@@ -202,16 +275,17 @@ function buildCss(
 ) {
   const pageSize = `${options.pageSize} ${options.orientation}`;
   const date = formatDate();
-  const headerContent = options.includeHeader
+  const headerContent =
+    options.includeHeader && options.includeHeaderTitle
     ? `content: ${cssString(project.title)};`
     : "content: none;";
   const footerLeftParts: string[] = [];
 
-  if (options.includeFooter) {
+  if (options.includeFooter && options.includeFooterAppName) {
     footerLeftParts.push(process.env.APP_NAME?.trim() || "DocApp");
   }
 
-  if (options.includeDate) {
+  if (options.includeFooter && options.includeFooterDate) {
     footerLeftParts.push(date);
   }
 
@@ -219,11 +293,12 @@ function buildCss(
     footerLeftParts.length > 0
       ? `content: ${cssString(footerLeftParts.join(" · "))};`
       : "content: none;";
-  const pageNumbers = options.includePageNumbers
+  const pageNumbers =
+    options.includeFooter && options.includePageNumbers
     ? 'content: "Página " counter(page) " de " counter(pages);'
     : "content: none;";
 
-  return `
+  const css = `
     @page {
       size: ${pageSize};
       margin: 22mm 20mm 20mm;
@@ -548,6 +623,16 @@ function buildCss(
       break-after: avoid;
     }
   `;
+
+  return css
+    .replaceAll(
+      '"Inter", "Segoe UI", Arial, sans-serif',
+      '"DocApp Inter", "Inter", "Segoe UI", Arial, sans-serif',
+    )
+    .replaceAll(
+      '"JetBrains Mono", "SFMono-Regular", Consolas, monospace',
+      '"DocApp Mono", "JetBrains Mono", "SFMono-Regular", Consolas, monospace',
+    );
 }
 
 async function buildHtml(
@@ -586,6 +671,7 @@ async function buildHtml(
   const hasCover = options.includeCover;
   const toc = options.includeToc ? buildToc(headings, options.tocDepth) : "";
   const cover = hasCover ? buildCover(project, options) : "";
+  const fontCss = await getPdfFontCss();
   const css = buildCss(project, options, hasCover);
 
   return `<!doctype html>
@@ -593,7 +679,7 @@ async function buildHtml(
       <head>
         <meta charset="utf-8" />
         <title>${escapeHtml(project.title)}</title>
-        <style>${css}</style>
+        <style>${fontCss}${css}</style>
       </head>
       <body>
         ${cover}

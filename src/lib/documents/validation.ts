@@ -22,12 +22,21 @@ export const projectSettingsSchema = z
     pageSize: z.enum(["A4", "Letter"]).optional(),
     orientation: z.enum(["portrait", "landscape"]).optional(),
     includeCover: z.boolean().optional(),
+    includeCoverKicker: z.boolean().optional(),
+    includeCoverTitle: z.boolean().optional(),
+    includeCoverSubtitle: z.boolean().optional(),
     coverSubtitle: z.string().max(200).optional(),
+    includeCoverAuthor: z.boolean().optional(),
+    includeCoverDate: z.boolean().optional(),
     includeToc: z.boolean().optional(),
     tocDepth: z.enum(["h1", "h1-h2"]).optional(),
     includeHeader: z.boolean().optional(),
+    includeHeaderTitle: z.boolean().optional(),
     includeFooter: z.boolean().optional(),
+    includeFooterAppName: z.boolean().optional(),
     includePageNumbers: z.boolean().optional(),
+    includeFooterDate: z.boolean().optional(),
+    // Compatibilidad con ajustes guardados por versiones anteriores.
     includeDate: z.boolean().optional(),
   })
   .strict();
@@ -56,13 +65,20 @@ export const pdfExportSchema = z.object({
   pageSize: z.enum(["A4", "Letter"]).default("A4"),
   orientation: z.enum(["portrait", "landscape"]).default("portrait"),
   includeCover: z.boolean().default(true),
+  includeCoverKicker: z.boolean().default(true),
+  includeCoverTitle: z.boolean().default(true),
+  includeCoverSubtitle: z.boolean().default(true),
   coverSubtitle: z.string().max(200).default(""),
+  includeCoverAuthor: z.boolean().default(false),
+  includeCoverDate: z.boolean().default(false),
   includeToc: z.boolean().default(true),
   tocDepth: z.enum(["h1", "h1-h2"]).default("h1-h2"),
   includeHeader: z.boolean().default(true),
+  includeHeaderTitle: z.boolean().default(true),
   includeFooter: z.boolean().default(true),
+  includeFooterAppName: z.boolean().default(false),
   includePageNumbers: z.boolean().default(true),
-  includeDate: z.boolean().default(false),
+  includeFooterDate: z.boolean().default(false),
 });
 
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;

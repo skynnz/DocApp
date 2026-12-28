@@ -36,6 +36,7 @@ yarn-error.log*
 # datos locales
 /data/
 /public/vendor/
+/public/fonts/
 
 # vercel
 .vercel

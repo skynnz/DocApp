@@ -48,7 +48,15 @@ describe("pdfExportSchema", () => {
 
     expect(result.pageSize).toBe("A4");
     expect(result.includeCover).toBe(true);
+    expect(result.includeCoverKicker).toBe(true);
+    expect(result.includeCoverTitle).toBe(true);
+    expect(result.includeCoverSubtitle).toBe(true);
+    expect(result.includeCoverAuthor).toBe(false);
+    expect(result.includeCoverDate).toBe(false);
+    expect(result.includeHeaderTitle).toBe(true);
+    expect(result.includeFooterAppName).toBe(false);
     expect(result.includePageNumbers).toBe(true);
+    expect(result.includeFooterDate).toBe(false);
   });
 
   it("rechaza un tamaño desconocido", () => {
